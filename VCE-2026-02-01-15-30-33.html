@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Computer Science Voting Portal</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0f172a;
+    color:white;
+}
+.box{
+    width:90%;
+    max-width:420px;
+    margin:80px auto;
+    background:#111827;
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 0 30px rgba(0,0,0,.6);
+    text-align:center;
+}
+input, button{
+    width:100%;
+    padding:12px;
+    margin:10px 0;
+    border:none;
+    border-radius:8px;
+}
+button{
+    background:#00c6ff;
+    font-weight:bold;
+    cursor:pointer;
+}
+label{
+    display:block;
+    margin:10px 0;
+}
+.error{
+    color:#ff6b6b;
+}
+.otp-box{
+    background:#020617;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:10px;
+    font-weight:bold;
+}
+.hidden{
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Computer Science Class Rep Voting</h2>
+<p>ND CS (F24 Set)</p>
+
+<p id="error" class="error"></p>
+
+<!-- LOGIN -->
+<div id="login">
+    <input type="text" id="matric" placeholder="CS/ND/F24/4005">
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- OTP -->
+<div id="otpSection" class="hidden">
+    <div class="otp-box">OTP: <span id="otpDisplay"></span></div>
+    <input type="number" id="otpInput" placeholder="Enter OTP">
+    <button onclick="verifyOTP()">Verify OTP</button>
+</div>
+
+<!-- VOTE -->
+<div id="voteSection" class="hidden">
+    <h3>Cast Your Vote</h3>
+    <label><input type="radio" name="candidate" value="Glorify"> Glorify</label>
+    <label><input type="radio" name="candidate" value="Lifted"> Lifted</label>
+    <label><input type="radio" name="candidate" value="Prodam"> Prodam</label>
+    <button onclick="submitVote()">Submit Vote</button>
+</div>
+
+<!-- RESULTS -->
+<div id="resultsSection" class="hidden">
+    <h3>Live Results</h3>
+    <p>Glorify: <strong id="gCount">0</strong></p>
+    <p>Lifted: <strong id="lCount">0</strong></p>
+    <p>Prodam: <strong id="pCount">0</strong></p>
+</div>
+
+</div>
+
+<script>
+let currentOTP = "";
+let currentMatric = "";
+
+/* VALIDATE MATRIC NUMBER */
+function isValidMatric(matric){
+    const pattern = /^CS\/ND\/F24\/\d{4}$/;
+    if(!pattern.test(matric)) return false;
+
+    const number = parseInt(matric.split("/")[3]);
+    return number >= 4005 && number <= 4235;
+}
+
+function login(){
+    const matric = document.getElementById("matric").value.trim().toUpperCase();
+
+    if(!isValidMatric(matric)){
+        showError("Invalid matric number. Eligible range: 4005 – 4235");
+        return;
+    }
+
+    if(localStorage.getItem("voted_"+matric)){
+        showResults();
+        return;
+    }
+
+    currentMatric = matric;
+    currentOTP = Math.floor(100000 + Math.random() * 900000);
+    document.getElementById("otpDisplay").textContent = currentOTP;
+
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("otpSection").classList.remove("hidden");
+    showError("");
+}
+
+function verifyOTP(){
+    const otp = document.getElementById("otpInput").value;
+    if(otp != currentOTP){
+        showError("Incorrect OTP");
+        return;
+    }
+
+    document.getElementById("otpSection").classList.add("hidden");
+    document.getElementById("voteSection").classList.remove("hidden");
+    showError("");
+}
+
+function submitVote(){
+    const selected = document.querySelector('input[name="candidate"]:checked');
+    if(!selected){
+        showError("Please select a candidate");
+        return;
+    }
+
+    const candidate = selected.value;
+    let votes = JSON.parse(localStorage.getItem("votes")) || {
+        Glorify:0, Lifted:0, Prodam:0
+    };
+
+    votes[candidate]++;
+    localStorage.setItem("votes", JSON.stringify(votes));
+    localStorage.setItem("voted_"+currentMatric, true);
+
+    showResults();
+}
+
+function showResults(){
+    const votes = JSON.parse(localStorage.getItem("votes")) || {
+        Glorify:0, Lifted:0, Prodam:0
+    };
+
+    document.getElementById("gCount").textContent = votes.Glorify;
+    document.getElementById("lCount").textContent = votes.Lifted;
+    document.getElementById("pCount").textContent = votes.Prodam;
+
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("otpSection").classList.add("hidden");
+    document.getElementById("voteSection").classList.add("hidden");
+    document.getElementById("resultsSection").classList.remove("hidden");
+}
+
+function showError(msg){
+    document.getElementById("error").textContent = msg;
+}
+</script>
+
+</body>
+</html>
